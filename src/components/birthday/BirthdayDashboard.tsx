@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Cake, Heart, Quote, Sparkles } from "lucide-react";
+import { Heart, Quote, Sparkles } from "lucide-react";
 import { BirthdayExtras } from "./BirthdayExtras";
 import birthdayOne from "../../assets/images/birthday/1.jpg";
 import birthdayTwo from "../../assets/images/birthday/2.jpg";
@@ -59,7 +59,7 @@ export function BirthdayDashboard({
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#FFF0F3] font-sans text-[#590D22] selection:bg-[#FF4D6D]/25">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(255,179,193,0.65)_0,transparent_28%),radial-gradient(circle_at_85%_18%,rgba(255,214,226,0.8)_0,transparent_26%),linear-gradient(180deg,#FFF0F3_0%,#FFE5EC_54%,#FFCCD5_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(255,179,193,0.35)_0,transparent_28%),linear-gradient(180deg,#FFF0F3_0%,#FFF9FB_54%,#FFE5EC_100%)]" />
       <div
         className="absolute inset-0 opacity-35"
         style={{
@@ -102,13 +102,13 @@ export function BirthdayDashboard({
             <Sparkles size={15} />
             23 October 2026
           </div>
-          <h1 className="text-4xl font-black leading-tight text-[#A4133C] sm:text-6xl">
-            Happy Birthday
-            <span className="block text-[#FF4D6D]">Mg&apos;s Ma</span>
+          <p className="mb-3 text-[10px] uppercase tracking-[4px] text-[#A4133C]">A day to keep forever</p>
+          <h1 className="font-serif text-4xl leading-tight text-[#800F2F] sm:text-5xl">
+            Birthday memories
+            <span className="mt-2 block text-2xl italic text-[#C9184A]">for Mg&apos;s Ma</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm font-semibold leading-7 text-[#800F2F]/75 sm:text-base">
-            မ့အတွက် ဒီနေ့လေးကို ချစ်ခြင်းတွေ၊ အမှတ်တရတွေ၊ ဆုတောင်းလေးတွေနဲ့
-            သေချာ‌လေး ပြင်ထားပေးတယ်နော်။
+            မ့အတွက် ပြင်ထားခဲ့တဲ့ မွေးနေ့အမှတ်တရလေးတွေကို ဒီနေရာလေးမှာ အမြဲသိမ်းထားမယ်နော်။
           </p>
         </motion.header>
 
@@ -121,10 +121,10 @@ export function BirthdayDashboard({
           >
             <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#FFCCD5]/80 to-transparent" />
             <div className="relative z-10 flex items-center gap-3 text-[#C9184A]">
-              <Cake size={24} />
+              <Heart size={24} strokeWidth={1.5} />
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[3px]">
-                  Birthday Letter
+                  Wishes to keep
                 </p>
                 <h2 className="text-2xl font-black">မောင့်ဆုတောင်းလေး</h2>
               </div>

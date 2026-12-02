@@ -8,6 +8,7 @@ interface LoveTimerCardProps {
   leftPhoto: string | null;
   rightPhoto: string | null;
   timeStats: TimeStats;
+  uploading?: boolean;
   onPhotoUpload: (
     event: React.ChangeEvent<HTMLInputElement>,
     side: "left" | "right",
@@ -19,6 +20,7 @@ export function LoveTimerCard({
   rightPhoto,
   timeStats,
   onPhotoUpload,
+  uploading = false,
 }: LoveTimerCardProps) {
   return (
     <motion.div
@@ -30,6 +32,7 @@ export function LoveTimerCard({
         <PhotoUpload
           photo={leftPhoto}
           side="left"
+          disabled={uploading}
           onPhotoUpload={onPhotoUpload}
         />
 
@@ -43,6 +46,7 @@ export function LoveTimerCard({
         <PhotoUpload
           photo={rightPhoto}
           side="right"
+          disabled={uploading}
           onPhotoUpload={onPhotoUpload}
         />
       </div>
@@ -64,18 +68,19 @@ export function LoveTimerCard({
 interface PhotoUploadProps {
   photo: string | null;
   side: "left" | "right";
+  disabled?: boolean;
   onPhotoUpload: (
     event: React.ChangeEvent<HTMLInputElement>,
     side: "left" | "right",
   ) => void;
 }
 
-function PhotoUpload({ photo, side, onPhotoUpload }: PhotoUploadProps) {
+function PhotoUpload({ photo, side, onPhotoUpload, disabled }: PhotoUploadProps) {
   return (
     <label className="relative cursor-pointer group">
       <div className="w-20 h-20 rounded-full border-4 border-pink-100 overflow-hidden bg-pink-50 flex items-center justify-center shadow-inner">
         {photo ? (
-          <img src={photo} className="w-full h-full object-cover" />
+          <img src={photo} alt={side === "left" ? "Our left shared photo" : "Our right shared photo"} className="w-full h-full object-cover" />
         ) : (
           <Heart className="text-pink-200" />
         )}
@@ -85,6 +90,8 @@ function PhotoUpload({ photo, side, onPhotoUpload }: PhotoUploadProps) {
       </div>
       <input
         type="file"
+        disabled={disabled}
+        aria-label={`Change ${side} shared photo`}
         className="hidden"
         accept="image/*"
         onChange={(event) => onPhotoUpload(event, side)}

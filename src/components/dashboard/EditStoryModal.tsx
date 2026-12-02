@@ -9,6 +9,8 @@ interface EditStoryModalProps {
   onTitleChange: (value: string) => void;
   onClose: () => void;
   onSave: () => void;
+  saving?: boolean;
+  error?: string;
 }
 
 export function EditStoryModal({
@@ -19,6 +21,8 @@ export function EditStoryModal({
   onTitleChange,
   onClose,
   onSave,
+  saving = false,
+  error,
 }: EditStoryModalProps) {
   return (
     <AnimatePresence>
@@ -40,6 +44,7 @@ export function EditStoryModal({
             <div className="space-y-4">
               <input
                 type="text"
+                disabled={saving}
                 value={inputDate}
                 onChange={(event) => onInputDateChange(event.target.value)}
                 className="w-full h-12 px-4 rounded-xl border border-pink-100"
@@ -47,6 +52,8 @@ export function EditStoryModal({
               />
               <input
                 type="text"
+                disabled={saving}
+                maxLength={100}
                 value={title}
                 onChange={(event) => onTitleChange(event.target.value)}
                 className="w-full h-12 px-4 rounded-xl border border-pink-100"
@@ -54,10 +61,12 @@ export function EditStoryModal({
               />
               <button
                 onClick={onSave}
+                disabled={saving}
                 className="w-full h-12 bg-[#FF4D6D] text-white font-bold rounded-xl shadow-md"
               >
-                Save Changes
+                {saving ? "Saving…" : "Save Changes"}
               </button>
+              {error && <p role="alert" className="text-sm text-[#A4133C]">{error}</p>}
             </div>
           </motion.div>
         </div>

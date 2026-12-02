@@ -1,67 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { BirthdayExperience } from "../components/birthday/BirthdayExperience";
+import React, { useCallback, useEffect, useState } from "react";
+import { BirthdayMemoryLink } from "../components/birthday/BirthdayMemoryLink";
 import { AnniversaryCard } from "../components/dashboard/AnniversaryCard";
 import { AuthScreen } from "../components/dashboard/AuthScreen";
-import { DailyNoteCard } from "../components/dashboard/DailyNoteCard";
+import { CoupleMessages } from "../components/couple/CoupleMessages";
+import { useCouple } from "../lib/couple/context";
+import { prepareSharedPhoto } from "../lib/couple/photo";
 import { EditStoryModal } from "../components/dashboard/EditStoryModal";
 import { LoveTimerCard } from "../components/dashboard/LoveTimerCard";
 import { SetupScreen } from "../components/dashboard/SetupScreen";
 import { StoryDateButton } from "../components/dashboard/StoryDateButton";
-import {
-  BIRTHDAY_DATE_KEY,
-  loveNotes,
-  NOTE_LOCK_MS,
-} from "../lib/dashboard/constants";
 import { getYangonDateKey } from "../lib/dashboard/date";
-import { compressImage } from "../lib/dashboard/image";
 import type { Ripple, TimeStats } from "../lib/dashboard/types";
 
 export default function SweetDashboard() {
-  const getStoredNoteIndex = () => {
-    const storedIndex = localStorage.getItem("current_note_index");
-    if (storedIndex !== null) {
-      const parsed = Number(storedIndex);
-      if (Number.isFinite(parsed) && parsed >= 0) {
-        return parsed % loveNotes.length;
-      }
-    }
-
-    const storedNote = localStorage.getItem("current_note");
-    if (storedNote) {
-      const index = loveNotes.indexOf(storedNote);
-      if (index !== -1) return index;
-    }
-
-    return 0;
-  };
-
-  const getLockInfo = useCallback((nowTime: number) => {
-    const lastClick = localStorage.getItem("last_love_note_time");
-    if (!lastClick) {
-      return { canClick: true, unlockTime: "" };
-    }
-
-    const lastClickTime = Number(lastClick);
-    if (!Number.isFinite(lastClickTime)) {
-      localStorage.removeItem("last_love_note_time");
-      return { canClick: true, unlockTime: "" };
-    }
-
-    const lockDiff = lastClickTime + NOTE_LOCK_MS - nowTime;
-    if (lockDiff <= 0) {
-      return { canClick: true, unlockTime: "" };
-    }
-
-    const h = Math.floor(lockDiff / 3600000);
-    const m = Math.floor((lockDiff % 3600000) / 60000);
-    const s = Math.floor((lockDiff % 60000) / 1000);
-    return { canClick: false, unlockTime: `${h}h ${m}m ${s}s` };
-  }, []);
-
-  const [isSaved, setIsSaved] = useState(
+  const shared = useCouple();
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [localSaved, setIsSaved] = useState(
     () => localStorage.getItem("anni_date") !== null,
   );
-  const [isAuthenticated, setIsAuthenticated] = useState(
+  const [localAuthenticated, setIsAuthenticated] = useState(
     () => localStorage.getItem("is_auth") === "true",
   );
   const [passwordInput, setPasswordInput] = useState("");
@@ -85,16 +44,6 @@ export default function SweetDashboard() {
   const [rightPhoto, setRightPhoto] = useState<string | null>(() =>
     localStorage.getItem("right_photo"),
   );
-  const [noteIndex, setNoteIndex] = useState(getStoredNoteIndex);
-  const [currentNote, setCurrentNote] = useState(
-    () => loveNotes[getStoredNoteIndex()],
-  );
-  const initialLockState = useMemo(
-    () => getLockInfo(Date.now()),
-    [getLockInfo],
-  );
-  const [canClick, setCanClick] = useState(initialLockState.canClick);
-  const [unlockTime, setUnlockTime] = useState(initialLockState.unlockTime);
   const [timeStats, setTimeStats] = useState<TimeStats>({
     days: 0,
     hours: 0,
@@ -102,13 +51,17 @@ export default function SweetDashboard() {
     secs: 0,
   });
 
+  const isSaved = shared.configured ? !!shared.snapshot : localSaved;
+  const isAuthenticated = shared.configured ? !!shared.user : localAuthenticated;
+  const sharedDate = shared.snapshot?.couple.start_date;
+  const displayDate = sharedDate ? new Date(`${sharedDate}T00:00:00`) : startDate;
   const todayKey = getYangonDateKey();
   const isThirdAnniversary = todayKey === "2026-04-17";
-  const isBirthday = todayKey === BIRTHDAY_DATE_KEY;
 
   const updateTimers = useCallback(() => {
     const now = new Date();
-    const diff = Math.abs(now.getTime() - startDate.getTime());
+    const date = sharedDate ? new Date(`${sharedDate}T00:00:00`) : startDate;
+    const diff = Math.abs(now.getTime() - date.getTime());
 
     setTimeStats({
       days: Math.floor(diff / (1000 * 60 * 60 * 24)),
@@ -117,10 +70,7 @@ export default function SweetDashboard() {
       secs: Math.floor((diff / 1000) % 60),
     });
 
-    const lockInfo = getLockInfo(now.getTime());
-    setCanClick(lockInfo.canClick);
-    setUnlockTime(lockInfo.unlockTime);
-  }, [startDate, getLockInfo]);
+  }, [startDate, sharedDate]);
 
   useEffect(() => {
     if (!isSaved || !isAuthenticated) return;
@@ -130,16 +80,27 @@ export default function SweetDashboard() {
     return () => clearInterval(interval);
   }, [isSaved, isAuthenticated, updateTimers]);
 
-  const handleSaveInitial = () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(inputDate)) {
-      alert("Please use YYYY-MM-DD format");
-      return;
+  const handleSaveInitial = async () => {
+    setSaveError("");
+    const parsedDate = new Date(`${inputDate}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inputDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== inputDate || !title.trim() || title.length > 100) {
+      setSaveError("Please enter a valid YYYY-MM-DD date and a title of 1–100 characters.");
+      return false;
     }
-
-    localStorage.setItem("anni_date", inputDate);
-    localStorage.setItem("anni_title", title);
-    setStartDate(new Date(`${inputDate}T00:00:00`));
-    setIsSaved(true);
+    setSaving(true);
+    try {
+      if (shared.configured) await shared.saveStory(inputDate, title.trim());
+      else {
+        localStorage.setItem("anni_date", inputDate);
+        localStorage.setItem("anni_title", title.trim());
+        setStartDate(new Date(`${inputDate}T00:00:00`));
+        setIsSaved(true);
+      }
+      return true;
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : "Couldn’t save our story.");
+      return false;
+    } finally { setSaving(false); }
   };
 
   const handleUnlock = () => {
@@ -156,42 +117,26 @@ export default function SweetDashboard() {
     }
   };
 
-  const handlePhotoUpload = (
+  const handlePhotoUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
     side: "left" | "right",
   ) => {
     const file = event.target.files?.[0];
-    if (!file) return;
-
-    compressImage(file, (compressedBase64) => {
-      try {
-        if (side === "left") {
-          setLeftPhoto(compressedBase64);
-          localStorage.setItem("left_photo", compressedBase64);
-        } else {
-          setRightPhoto(compressedBase64);
-          localStorage.setItem("right_photo", compressedBase64);
-        }
-      } catch (err) {
-        alert("Storage is full! Please try a different photo.");
-        console.error(err);
+    event.target.value = "";
+    if (!file || uploading) return;
+    setUploading(true);
+    setSaveError("");
+    try {
+      const image = await prepareSharedPhoto(file);
+      if (shared.configured) await shared.savePhoto(side, image);
+      else {
+        localStorage.setItem(side === "left" ? "left_photo" : "right_photo", image);
+        if (side === "left") setLeftPhoto(image);
+        else setRightPhoto(image);
       }
-    });
-  };
-
-  const handleNewNote = () => {
-    if (!canClick) return;
-
-    const nextIndex = (noteIndex + 1) % loveNotes.length;
-    const newNote = loveNotes[nextIndex];
-    setNoteIndex(nextIndex);
-    setCurrentNote(newNote);
-    setCanClick(false);
-
-    const now = new Date().getTime().toString();
-    localStorage.setItem("last_love_note_time", now);
-    localStorage.setItem("current_note", newNote);
-    localStorage.setItem("current_note_index", nextIndex.toString());
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : "Couldn’t update this photo.");
+    } finally { setUploading(false); }
   };
 
   const handleAnniversaryTouch = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -212,13 +157,10 @@ export default function SweetDashboard() {
     }, 850);
   };
 
-  if (isSaved && isAuthenticated && isBirthday) {
-    return <BirthdayExperience leftPhoto={leftPhoto} rightPhoto={rightPhoto} />;
-  }
-
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#FFF0F3] via-[#FFCCD5] to-[#FFB3C1] font-sans text-[#590D22] selection:bg-[#FF4D6D]/30 pb-20">
+    <div className="min-h-screen w-full bg-gradient-to-b from-[#FFF0F3] via-[#FFF7F9] to-[#FFE5EC] font-sans text-[#590D22] selection:bg-[#FF4D6D]/30 pb-20">
       {!isSaved && (
+        <>
         <SetupScreen
           inputDate={inputDate}
           title={title}
@@ -226,6 +168,8 @@ export default function SweetDashboard() {
           onTitleChange={setTitle}
           onSave={handleSaveInitial}
         />
+        {saveError && <p role="alert" className="px-6 text-center text-sm text-[#A4133C]">{saveError}</p>}
+        </>
       )}
 
       {isSaved && !isAuthenticated && (
@@ -239,6 +183,11 @@ export default function SweetDashboard() {
 
       {isSaved && isAuthenticated && (
         <div className="max-w-xl mx-auto px-6 py-10 space-y-8">
+          <header className="text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-[4px] text-[#C9184A]">A little world of us</p>
+            <h1 className="mt-3 font-serif text-4xl text-[#800F2F]">Always, you &amp; me.</h1>
+            <p lang="my" className="mt-3 text-sm leading-7 text-[#800F2F]/70">မနဲ့အတူ ရှိတဲ့နေ့တိုင်းက အမှတ်တရပါပဲ။</p>
+          </header>
           {isThirdAnniversary && (
             <AnniversaryCard
               ripples={anniversaryRipples}
@@ -247,24 +196,28 @@ export default function SweetDashboard() {
           )}
 
           <StoryDateButton
-            title={title}
-            startDate={startDate}
-            onClick={() => setShowEditModal(true)}
+            title={shared.snapshot?.couple.title ?? title}
+            startDate={displayDate}
+            onClick={() => {
+              setInputDate(shared.snapshot?.couple.start_date ?? inputDate);
+              setTitle(shared.snapshot?.couple.title ?? title);
+              setSaveError("");
+              setShowEditModal(true);
+            }}
           />
 
           <LoveTimerCard
-            leftPhoto={leftPhoto}
-            rightPhoto={rightPhoto}
+            leftPhoto={shared.configured ? shared.snapshot?.photos.left ?? null : leftPhoto}
+            rightPhoto={shared.configured ? shared.snapshot?.photos.right ?? null : rightPhoto}
+            uploading={uploading}
             timeStats={timeStats}
             onPhotoUpload={handlePhotoUpload}
           />
 
-          <DailyNoteCard
-            currentNote={currentNote}
-            canClick={canClick}
-            unlockTime={unlockTime}
-            onNewNote={handleNewNote}
-          />
+          {uploading && <p role="status" className="text-center text-xs text-[#986975]">{shared.configured ? "Updating your shared photo…" : "Updating your photo on this device…"}</p>}
+          {saveError && !showEditModal && <p role="alert" className="text-sm text-[#A4133C]">{saveError}</p>}
+          <BirthdayMemoryLink />
+          <CoupleMessages />
         </div>
       )}
 
@@ -274,11 +227,10 @@ export default function SweetDashboard() {
         title={title}
         onInputDateChange={setInputDate}
         onTitleChange={setTitle}
-        onClose={() => setShowEditModal(false)}
-        onSave={() => {
-          handleSaveInitial();
-          setShowEditModal(false);
-        }}
+        saving={saving}
+        error={saveError}
+        onClose={() => { if (!saving) setShowEditModal(false); }}
+        onSave={() => { void handleSaveInitial().then((saved) => { if (saved) setShowEditModal(false); }); }}
       />
     </div>
   );

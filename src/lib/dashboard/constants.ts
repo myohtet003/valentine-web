@@ -32,5 +32,5 @@ export const loveNotes = [
 ];
 
 export const NOTE_LOCK_MS = 24 * 60 * 60 * 1000;
-export const BIRTHDAY_DATE_KEY = "2026-10-23";
+export const BIRTHDAY_DATE_KEY = "2026-10-22";
 
