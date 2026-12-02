@@ -9,6 +9,7 @@ export interface Couple {
   name_b: string;
   start_date: string;
   title: string;
+  score_round?: string;
 }
 
 export interface CoupleMessage {
@@ -53,6 +54,7 @@ interface CoupleContextValue {
   messagesLoading: boolean;
   hasOlderMessages: boolean;
   addScore: (kind: "love" | "pout") => Promise<void>;
+  resetScore: () => Promise<void>;
   savePhoto: (side: "left" | "right", image: string) => Promise<void>;
   saveStory: (date: string, title: string) => Promise<void>;
 }

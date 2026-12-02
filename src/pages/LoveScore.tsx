@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Heart, HeartHandshake, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, Heart, HeartHandshake, History, RotateCcw, Sparkles } from "lucide-react";
 import { BearCouple } from "../components/lovescore/BearCouple";
 import { partnerName, useCouple } from "../lib/couple/context";
 
@@ -56,11 +56,19 @@ export default function LoveScoreApp() {
     } finally { busyRef.current = false; setPending(false); }
   };
 
-  const reset = () => {
-    if (!window.confirm("အမှတ်တွေကို တကယ် အစက ပြန်စမှာလားဟင်? 🥺")) return;
-    setGoodScore(0);
-    setBadScore(0);
-    setReaction(null);
+  const reset = async () => {
+    if (busyRef.current) return;
+    if (!window.confirm(shared.configured ? "Reset both of your shared scores to zero and start fresh?" : "အမှတ်တွေကို တကယ် အစက ပြန်စမှာလားဟင်? 🥺")) return;
+    busyRef.current = true;
+    setPending(true);
+    setError("");
+    try {
+      if (shared.configured) await shared.resetScore();
+      else { setGoodScore(0); setBadScore(0); }
+      setReaction(null);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Couldn’t reset your score. Please try again.");
+    } finally { busyRef.current = false; setPending(false); }
   };
 
   return (
@@ -111,15 +119,16 @@ export default function LoveScoreApp() {
         </motion.button>
       </div>
       {pending && <p role="status" className="mt-3 text-center text-xs text-[#986975]">Saving to our space…</p>}
-      {shared.snapshot && <section className="mt-6 rounded-[26px] border border-white bg-white/65 p-5" aria-label="Recent shared score changes">
-        <h2 className="font-serif text-xl text-[#80465D]">Our little love history</h2>
-        <p className="mt-2 text-[10px] text-[#A07182]">Latest 20 changes · your shared history stays saved</p>
-        {shared.snapshot.events.length === 0 && <p className="mt-4 text-xs text-[#986975]">Your first little moment starts here. ♡</p>}
-        <ol className="mt-4 space-y-3">{shared.snapshot.events.map((entry) => <li key={entry.id} className="border-t border-pink-100 pt-3 text-xs leading-6 text-[#986975]"><span className="font-semibold text-[#95556E]">{partnerName(shared.snapshot!.couple, entry.actor_id)}</span> {entry.kind === "love" ? "added a little love · +1 ♡" : "asked for a little care · −1"}<time dateTime={entry.created_at} className="block text-[10px]">{new Date(entry.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></li>)}</ol>
-      </section>}
+      {shared.snapshot && <details className="group mt-4 rounded-2xl border border-white bg-white/65 px-4" aria-label="Recent shared score changes">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-xs text-[#95556E] focus-visible:outline-2 focus-visible:outline-[#AE506D] [&::-webkit-details-marker]:hidden"><History size={14} /> Recent changes <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180 motion-reduce:transition-none" /></summary>
+        <div className="max-h-44 overflow-y-auto overscroll-contain pb-3">
+          {shared.snapshot.events.length === 0 && <p className="py-2 text-xs text-[#986975]">A fresh start, together. ♡</p>}
+          <ol className="space-y-2">{shared.snapshot.events.map((entry) => <li key={entry.id} className="border-t border-pink-100 pt-2 text-[11px] leading-5 text-[#986975]"><span className="font-semibold text-[#95556E]">{partnerName(shared.snapshot!.couple, entry.actor_id)}</span> {entry.kind === "love" ? "added love · +1 ♡" : "asked for care · −1"}<time dateTime={entry.created_at} className="block text-[9px]">{new Date(entry.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></li>)}</ol>
+        </div>
+      </details>}
       <footer className="mt-7 text-center">
         <p className="flex items-center justify-center gap-2 font-serif text-xs italic text-[#986975]"><Sparkles size={12} /> Every mood, still you.</p>
-        {!shared.configured && <button type="button" onClick={reset} className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full px-4 text-[11px] text-[#8D5366] underline decoration-[#D9B9C3] underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><RotateCcw size={12} /> Reset အမှတ်များ</button>}
+        <button type="button" disabled={pending} onClick={() => { void reset(); }} className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full px-4 text-[11px] text-[#8D5366] underline decoration-[#D9B9C3] underline-offset-4 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><RotateCcw size={12} /> Reset အမှတ်များ</button>
       </footer>
     </div>
   );

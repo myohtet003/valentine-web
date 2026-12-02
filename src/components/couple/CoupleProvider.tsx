@@ -55,10 +55,12 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
         if (messageCursor) {
           messageQuery = messageQuery.or(`created_at.lt.${messageCursor.created_at},and(created_at.eq.${messageCursor.created_at},id.lt.${messageCursor.id})`);
         }
+        let eventQuery = client.from("love_events").select("id,actor_id,kind,created_at").eq("couple_id", couple.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(20);
+        if (couple.score_round) eventQuery = eventQuery.eq("round_id", couple.score_round);
         const [photos, messages, events, score] = await Promise.all([
           client.from("couple_photos").select("side,image").eq("couple_id", couple.id),
           messageQuery,
-          client.from("love_events").select("id,actor_id,kind,created_at").eq("couple_id", couple.id).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(20),
+          eventQuery,
           client.rpc("couple_score", { target: couple.id }),
         ]);
         for (const result of [photos, messages, events, score]) if (result.error) throw result.error;
@@ -148,6 +150,12 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     if (result.error) throw new Error(result.error.message);
     await refreshRef.current();
   };
+  const resetScore = async () => {
+    const { client, coupleId } = requireSpace();
+    const result = await client.rpc("reset_couple_score", { target: coupleId });
+    if (result.error) throw new Error(result.error.code === "PGRST202" ? "Shared reset is not enabled yet. Please apply the score-reset database update." : result.error.message);
+    await refreshRef.current();
+  };
   const saveStory = async (date: string, title: string) => {
     const { client, coupleId } = requireSpace();
     const result = await client.rpc("update_couple_story", { target: coupleId, new_date: date, new_title: title });
@@ -161,5 +169,5 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <CoupleContext.Provider value={{ configured: !!supabase, user, loading, error, syncStatus, snapshot, retry: () => setRetryCount((value) => value + 1), signOut, sendMessage, editMessage, deleteMessage, loadOlderMessages, showLatestMessages, viewingHistory: !!messageCursor, messagesLoading, hasOlderMessages, addScore, savePhoto, saveStory }}>{children}</CoupleContext.Provider>;
+  return <CoupleContext.Provider value={{ configured: !!supabase, user, loading, error, syncStatus, snapshot, retry: () => setRetryCount((value) => value + 1), signOut, sendMessage, editMessage, deleteMessage, loadOlderMessages, showLatestMessages, viewingHistory: !!messageCursor, messagesLoading, hasOlderMessages, addScore, resetScore, savePhoto, saveStory }}>{children}</CoupleContext.Provider>;
 }
