@@ -1,8 +1,19 @@
 {
   "headers": [
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }] }
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }] },
+    {
+      "source": "/backend/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "CDN-Cache-Control", "value": "no-store" },
+        { "key": "Vercel-CDN-Cache-Control", "value": "no-store" },
+        { "key": "x-vercel-enable-rewrite-caching", "value": "0" }
+      ]
+    }
   ],
   "rewrites": [
+    { "source": "/backend/auth/v1/:path*", "destination": "https://qioqmkksilaxxdmeenpj.supabase.co/auth/v1/:path*" },
+    { "source": "/backend/rest/v1/:path*", "destination": "https://qioqmkksilaxxdmeenpj.supabase.co/rest/v1/:path*" },
     { "source": "/scrapbook", "destination": "/index.html" },
     { "source": "/memory", "destination": "/index.html" },
     { "source": "/birthday-memories", "destination": "/index.html" },

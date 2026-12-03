@@ -54,6 +54,7 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
+  if (url.pathname.startsWith("/backend/")) return;
   if (request.method !== "GET" || url.origin !== self.location.origin || request.headers.has("range")) return;
 
   if (request.mode === "navigate" && APP_PATHS.has(url.pathname.replace(/\/$/, "") || "/")) {

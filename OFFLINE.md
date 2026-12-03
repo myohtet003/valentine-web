@@ -12,6 +12,8 @@ Offline mode is read-only: shared photo uploads, story changes, score changes/re
 
 ## Connection behavior
 
+Hosted production builds now relay this project's authentication and database requests through Vercel to reduce dependence on direct Supabase reachability. See [NETWORK-ACCESS.md](NETWORK-ACCESS.md). This can help when Supabase is blocked but your Vercel website is reachable; it cannot guarantee VPN-free access if the website itself is blocked. Direct Realtime is disabled in relay mode, with foreground polling used instead.
+
 Saved content loads before server sync finishes. Shared requests and account opening have bounded wait times, including when the device says it is online but Supabase is unreachable without a VPN. The offline banner shows the last sync time and a retry button. Sync automatically retries on reconnect, tab activation, and every 30 seconds in the foreground. A Realtime socket interruption alone does not label readable HTTP data as offline.
 
 An offline viewer can reopen a previously signed-in account from its existing local session and saved snapshot, even if the token needs refresh. This does not authorize server access: the saved view stays read-only until a fresh server read succeeds. If the server explicitly rejects access or the account is no longer a couple member, its saved snapshot is cleared.

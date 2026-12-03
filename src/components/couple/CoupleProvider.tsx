@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { supabase } from "../../lib/couple/client";
+import { supabase, usesBackendRelay } from "../../lib/couple/client";
 import { CoupleContext } from "../../lib/couple/context";
 import type { CoupleMessage, CoupleSnapshot } from "../../lib/couple/context";
 import { authStorageKey, clearOfflineSnapshot, loadOfflineSnapshot, readStoredUser, saveOfflineSnapshot } from "../../lib/couple/offline";
@@ -136,10 +136,10 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
         setSnapshot((previous) => previous?.couple.id === result.snapshot.couple.id ? { ...result.snapshot, messages: mergeMessageSnapshot(result.snapshot.messages, previous.messages) } : result.snapshot);
         setLastSyncedAt(savedAt);
         setReadOnly(false);
-        setSyncStatus(channelSubscribed ? "Live" : "Connected");
+        setSyncStatus(channelSubscribed ? "Live" : usesBackendRelay ? "Connected · secure relay" : "Connected");
         setError("");
         void acknowledgeMessages(client, result.snapshot.couple.id, user.id, result.snapshot.messages, false).catch(() => {});
-        if (!channel) {
+        if (!usesBackendRelay && !channel) {
           channel = client.channel("couple-" + result.snapshot.couple.id);
           for (const table of ["couples", "couple_photos", "couple_messages", "love_events"]) {
             channel.on("postgres_changes", { event: "*", schema: "public", table, filter: (table === "couples" ? "id" : "couple_id") + "=eq." + result.snapshot.couple.id }, (payload) => {
