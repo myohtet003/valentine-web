@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "types": ["npm:@types/web-push@3.6.4"]
+  }
+}

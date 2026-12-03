@@ -9,6 +9,7 @@ import { withConnectionDeadline } from "../../lib/couple/connection";
 import { AccessUnavailableError, fetchCoupleSnapshot } from "../../lib/couple/sync";
 import { acknowledgeMessages, mergeMessageSnapshot } from "../../lib/couple/receipts";
 import { useActivity } from "../../lib/couple/useActivity";
+import { clearPushBinding, disablePush } from "../../lib/couple/push";
 
 export function CoupleProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => supabase ? readStoredUser() : null);
@@ -44,7 +45,10 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
         signedOutRef.current = true;
         const oldId = identityRef.current?.id;
         identityRef.current = null;
-        if (oldId) void clearOfflineSnapshot(oldId);
+        if (oldId) {
+          void clearOfflineSnapshot(oldId);
+          void disablePush(oldId).catch(() => {});
+        }
         setUser(null);
         setSnapshot(null);
         setReadOnly(true);
@@ -284,7 +288,11 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     setLastSyncedAt(null);
     setError("");
     try { localStorage.removeItem(authStorageKey); } catch { setCacheWarning("Please clear this site’s data if offline storage cannot be removed."); }
-    if (userId) await clearOfflineSnapshot(userId);
+    if (userId) {
+      await clearPushBinding(userId).catch(() => {});
+      void disablePush(userId).catch(() => {});
+      await clearOfflineSnapshot(userId);
+    }
     if (supabase) {
       void supabase.auth.signOut({ scope: "local" }).finally(() => {
         try { localStorage.removeItem(authStorageKey); } catch { return; }

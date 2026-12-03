@@ -20,6 +20,8 @@ No cache can make an unreachable site load on its first-ever visit. If Vercel or
 
 ## Updates and hosting
 
+Optional message push notifications need a network connection and the setup in [PUSH-NOTIFICATIONS.md](PUSH-NOTIFICATIONS.md). Caching does not bypass blocked push services or guarantee notifications without a VPN. New notes cannot arrive while fully offline.
+
 New production builds generate a fresh `sw.js` cache manifest. The app offers a Refresh button when an updated worker is waiting, so new releases do not silently swap the page while you are typing. `vercel.json` keeps the worker revalidated and routes known app pages to the app shell. Supabase API responses and authentication requests are never stored in the service-worker cache; the offline snapshot contains no additional password or access-token copy.
 
 Service-worker registration is enabled only in production builds. `npm run dev` does not install a worker. For local checks, use `npm run build` followed by `npm run preview`, then visit the preview URL on localhost. Vercel supplies HTTPS for production registration.

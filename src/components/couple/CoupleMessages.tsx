@@ -5,6 +5,7 @@ import { partnerName, useCouple } from "../../lib/couple/context";
 import { CoupleMessageCard } from "./CoupleMessageCard";
 import { draftKey } from "../../lib/couple/offline";
 import { PartnerActivityStatus } from "./PartnerActivityStatus";
+import { NotificationSettings } from "./NotificationSettings";
 
 export function CoupleMessages() {
   const shared = useCouple();
@@ -19,9 +20,22 @@ export function CoupleMessages() {
   const requestRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const followRef = useRef(true);
   const connected = !!shared.snapshot && !!shared.user;
   const latestMessage = shared.snapshot?.messages.at(-1)?.id;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("open") !== "notes" || !connected) return;
+    const frame = window.requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      params.delete("open");
+      const query = params.toString();
+      window.history.replaceState(window.history.state, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [connected]);
 
   const updateDraft = (value: string) => {
     setDraft(value);
@@ -60,10 +74,11 @@ export function CoupleMessages() {
   };
 
   return (
-    <section className="rounded-[26px] border border-white bg-white/75 p-4 shadow-xl shadow-pink-100/60" aria-labelledby="couple-messages-title">
+    <section ref={sectionRef} className="scroll-mt-4 rounded-[26px] border border-white bg-white/75 p-4 shadow-xl shadow-pink-100/60" aria-labelledby="couple-messages-title">
       <p className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[3px] text-[#AE6B7F]"><Heart size={13} /> Little notes, just for us</p>
       <h2 id="couple-messages-title" className="mt-2 font-serif text-2xl text-[#80465D]">Leave a little love.</h2>
       <PartnerActivityStatus />
+      <NotificationSettings />
       <p lang="my" className="mt-1 text-xs leading-6 text-[#A07182]">ပြောချင်တာလေးတွေ ဒီမှာ ရေးထားပေးနော်။</p>
       {!connected ? <p role="status" className="mt-5 rounded-2xl bg-[#FFF0F3] p-4 text-sm leading-7 text-[#986975]">Your shared notes aren’t connected yet. Once your couple space is connected, you can send notes to each other here.</p> : <>
         {(shared.hasOlderMessages || shared.viewingHistory || shared.messagesLoading) && <div className="mt-2 flex items-center justify-between text-[#986975]">
