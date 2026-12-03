@@ -83,7 +83,7 @@ export default function LoveScoreApp() {
       <section aria-label="Our mood today" className="relative mt-7 rounded-t-[100px] rounded-b-[34px] border border-white bg-white/50 px-4 pb-7 pt-6 shadow-[0_20px_60px_-30px_#B8657B66]">
         <div className="relative">
           <motion.div key={moodIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-fit max-w-full rounded-2xl border border-[#EBD2D7] bg-white/90 px-4 py-2 text-center text-xs leading-6 text-[#9D5269] shadow-sm">{mood.bubble}</motion.div>
-          <BearCouple upset={difference < 0} delighted={difference >= 3} />
+          <BearCouple upset={difference < 0} delighted={difference >= 3} angry={difference <= -4} />
           <AnimatePresence>
             {reaction && <motion.div key={reaction.id} role="status" initial={{ opacity: 0, y: reducedMotion ? 0 : 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -15 }} className="absolute bottom-3 left-1/2 w-max max-w-full -translate-x-1/2 rounded-full bg-[#FFF9FB] px-4 py-2 text-xs text-[#A74968] shadow-md">{reaction.kind === "love" ? "အာဘွား… ချစ်တယ်နော် 💋" : "မောင် ချော့ပေးမယ်နော် 🥺"}</motion.div>}
           </AnimatePresence>
@@ -102,22 +102,12 @@ export default function LoveScoreApp() {
         </div>
       </section>
 
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <ScoreCard label="ချစ်စရာလေးတွေ" value={goodScore} symbol="♡" reducedMotion={!!reducedMotion} />
-        <ScoreCard label="စိတ်ကောက်မိတာလေးတွေ" value={badScore} symbol="☁" reducedMotion={!!reducedMotion} />
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <ScoreCard label="ချစ်စရာလေးတွေ" value={goodScore} positive reducedMotion={!!reducedMotion} disabled={pending || shared.readOnly} onClick={() => { void addScore("love"); }} />
+        <ScoreCard label="စိတ်ကောက်မိတာလေးတွေ" value={badScore} positive={false} reducedMotion={!!reducedMotion} disabled={pending || shared.readOnly} onClick={() => { void addScore("pout"); }} />
       </div>
-      <p role="status" className="mt-4 text-center text-xs text-[#986975]">{shared.configured ? "One shared score · both of you can add love or ask for care" : "Saved on this device only · shared space not connected"}</p>
-      {error && <p role="alert" className="mt-3 text-sm text-[#A4133C]">{error}</p>}
-      <div className="mt-5 space-y-3">
-        <motion.button type="button" disabled={pending} onClick={() => { void addScore("love"); }} whileTap={reducedMotion ? undefined : { scale: 0.97 }} className="flex w-full items-center gap-3 rounded-[22px] bg-[#AE506D] p-4 text-left text-white shadow-lg shadow-[#AE506D]/20 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AE506D]">
-          <span className="rounded-2xl bg-white/15 p-3"><Heart size={22} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-6">ချစ်စရာကောင်းလို့ အမှတ်ပေးမယ်</span><span className="mt-1 block text-[10px] tracking-wide text-white/75">A little love for you</span></span><span className="text-lg">+1</span>
-        </motion.button>
-        <motion.button type="button" disabled={pending} onClick={() => { void addScore("pout"); }} whileTap={reducedMotion ? undefined : { scale: 0.97 }} className="flex w-full items-center gap-3 rounded-[22px] border border-[#E4C5CD] bg-white/70 p-4 text-left text-[#8D5366] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#AE506D]">
-          <span className="rounded-2xl bg-[#F7E7EC] p-3"><HeartHandshake size={22} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-6">စိတ်ကောက်တယ်၊ ချော့ပေးပါ</span><span className="mt-1 block text-[10px] tracking-wide text-[#986975]">I need a little extra care</span></span><span className="text-lg">−1</span>
-        </motion.button>
-      </div>
+      <p role="status" className={shared.configured ? "sr-only" : "mt-2 text-center text-[10px] text-[#986975]"}>{shared.configured ? "One shared score · both of you can add love or ask for care" : "Saved on this device only · shared space not connected"}</p>
+      {error && <p role="alert" className="mt-2 text-sm text-[#A4133C]">{error}</p>}
       {pending && <p role="status" className="mt-3 text-center text-xs text-[#986975]">Saving to our space…</p>}
       {shared.snapshot && <details className="group mt-4 rounded-2xl border border-white bg-white/65 px-4" aria-label="Recent shared score changes">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl text-xs text-[#95556E] focus-visible:outline-2 focus-visible:outline-[#AE506D] [&::-webkit-details-marker]:hidden"><History size={14} /> Recent changes <ChevronDown size={14} className="ml-auto transition-transform group-open:rotate-180 motion-reduce:transition-none" /></summary>
@@ -128,20 +118,40 @@ export default function LoveScoreApp() {
       </details>}
       <footer className="mt-7 text-center">
         <p className="flex items-center justify-center gap-2 font-serif text-xs italic text-[#986975]"><Sparkles size={12} /> Every mood, still you.</p>
-        <button type="button" disabled={pending} onClick={() => { void reset(); }} className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full px-4 text-[11px] text-[#8D5366] underline decoration-[#D9B9C3] underline-offset-4 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><RotateCcw size={12} /> Reset အမှတ်များ</button>
+        <button type="button" disabled={pending || shared.readOnly} onClick={() => { void reset(); }} className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full px-4 text-[11px] text-[#8D5366] underline decoration-[#D9B9C3] underline-offset-4 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><RotateCcw size={12} /> Reset အမှတ်များ</button>
       </footer>
     </div>
   );
 }
 
-function ScoreCard({ label, value, symbol, reducedMotion }: { label: string; value: number; symbol: string; reducedMotion: boolean }) {
+function ScoreCard({ label, value, positive, reducedMotion, disabled, onClick }: {
+  label: string;
+  value: number;
+  positive: boolean;
+  reducedMotion: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className="rounded-[24px] border border-white bg-white/65 px-3 py-4 text-center">
-      <span aria-hidden="true" className="text-lg text-[#BE7B90]">{symbol}</span>
-      <p className="mt-1 text-[11px] font-medium leading-6 text-[#986975]">{label}</p>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.p key={value} initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -10 }} className="mt-1 font-serif text-4xl text-[#8D3F58]">{value}</motion.p>
-      </AnimatePresence>
-    </div>
+    <motion.button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={positive ? "ချစ်စရာကောင်းလို့ အမှတ်တိုးမယ်" : "စိတ်ကောက်လို့ အမှတ်လျှော့မယ်"}
+      whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+      className="min-w-0 rounded-[22px] border border-white bg-white/75 px-3 py-3 text-left shadow-sm transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AE506D]"
+    >
+      <span className="flex items-center gap-1.5 text-[10px] leading-5 text-[#986975]">
+        {positive ? <Heart size={13} className="shrink-0 text-[#B56C84]" /> : <HeartHandshake size={13} className="shrink-0 text-[#B56C84]" />}
+        <span>{label}</span>
+      </span>
+      <span className="mt-1 flex items-center justify-between gap-2">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span key={value} initial={{ opacity: 0, y: reducedMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }} className="min-w-0 break-all font-serif text-3xl tabular-nums text-[#8D3F58]">{value}</motion.span>
+        </AnimatePresence>
+        <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold " + (positive ? "bg-[#AE506D] text-white" : "bg-[#F5DDE5] text-[#8D5366]")}>{positive ? "+1" : "−1"}</span>
+      </span>
+      <span className="mt-1 block text-[10px] text-[#A46A80]">{positive ? "အမှတ်တိုးမယ်" : "အမှတ်လျှော့မယ်"}</span>
+    </motion.button>
   );
 }

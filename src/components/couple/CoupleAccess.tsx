@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Heart, LogOut } from "lucide-react";
+import { Heart, LogOut, RefreshCw, WifiOff } from "lucide-react";
 import { supabase } from "../../lib/couple/client";
 import { partnerName, useCouple } from "../../lib/couple/context";
+import { withConnectionDeadline } from "../../lib/couple/connection";
 
 export function CoupleAccess() {
   const shared = useCouple();
@@ -17,7 +18,9 @@ export function CoupleAccess() {
     setBusy(true);
     setError("");
     try {
-      const result = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const client = supabase;
+      if (!navigator.onLine) throw new Error("Connect to the internet or enable your VPN to sign in for the first time.");
+      const result = await withConnectionDeadline(() => client.auth.signInWithPassword({ email: email.trim(), password }));
       if (result.error) throw result.error;
       setPassword("");
     } catch (failure) {
@@ -30,7 +33,7 @@ export function CoupleAccess() {
       <section className="w-full max-w-sm rounded-[32px] border border-white bg-white/75 p-7 shadow-xl shadow-pink-100">
         <Heart className="mx-auto mb-4 text-[#B56C84]" size={32} />
         <h1 className="text-center font-serif text-3xl">Just the two of us.</h1>
-        <p className="mt-3 text-center text-sm leading-7 text-[#A07182]">{shared.user ? "Opening our shared little world…" : "Sign in to share your notes, photos, and little moments."}</p>
+        <p className="mt-3 text-center text-sm leading-7 text-[#A07182]">{shared.loading ? "Opening our shared little world…" : shared.user ? "We can’t reach your shared space yet. Connect or enable your VPN, then try again. After one successful visit, saved content will be available offline." : "Sign in to share your notes, photos, and little moments. Your first sign-in needs a working connection."}</p>
         {!shared.user && !shared.loading && <form onSubmit={login} className="mt-6 space-y-4">
           <label className="block text-xs">Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-pink-100 bg-white p-3 text-base" /></label>
           <label className="block text-xs">Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-pink-100 bg-white p-3 text-base" /></label>
@@ -52,10 +55,12 @@ export function CoupleStatus() {
   return (
     <aside aria-label="Shared space status" className="px-5 pt-4 text-[11px] text-[#986975]">
       <div className="flex items-center justify-between gap-3">
-        <span><span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-[#B56C84]" />{partnerName(shared.snapshot.couple, shared.user.id)} · {shared.error ? "Sync interrupted" : shared.syncStatus}</span>
+        <span className="flex items-center gap-2">{shared.readOnly ? <WifiOff size={12} /> : <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#B56C84]" />}{partnerName(shared.snapshot.couple, shared.user.id)} · {shared.readOnly ? "Offline · saved copy" : shared.syncStatus}</span>
         <button type="button" onClick={() => { void shared.signOut().catch((failure: Error) => setError(failure.message)); }} className="flex min-h-11 items-center gap-1.5"><LogOut size={12} /> Sign out</button>
       </div>
-      {(shared.error || error) && <p role="alert" className="pb-3 leading-6">{shared.error || error} <button type="button" onClick={shared.retry} className="underline">Retry sync</button></p>}
+      {shared.readOnly && <div role="status" className="mb-3 rounded-2xl border border-[#E7C7D2] bg-white/65 px-3 py-2 leading-6">Your saved memories are here. Reconnect or enable your VPN to send notes and sync changes.{shared.lastSyncedAt && <span className="block text-[10px]">Last synced {new Date(shared.lastSyncedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>}<button type="button" onClick={shared.retry} className="flex min-h-9 items-center gap-1.5 underline"><RefreshCw size={12} /> Retry connection</button></div>}
+      {shared.cacheWarning && <p role="status" className="pb-2 leading-6">{shared.cacheWarning}</p>}
+      {(error || (shared.error && !shared.readOnly)) && <p role="alert" className="pb-3 leading-6">{error || shared.error} <button type="button" onClick={shared.retry} className="underline">Retry sync</button></p>}
     </aside>
   );
 }

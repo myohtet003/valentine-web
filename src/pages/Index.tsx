@@ -199,6 +199,7 @@ export default function SweetDashboard() {
             title={shared.snapshot?.couple.title ?? title}
             startDate={displayDate}
             onClick={() => {
+              if (shared.readOnly) { setSaveError("Reconnect or enable your VPN to update our story."); return; }
               setInputDate(shared.snapshot?.couple.start_date ?? inputDate);
               setTitle(shared.snapshot?.couple.title ?? title);
               setSaveError("");
@@ -209,7 +210,7 @@ export default function SweetDashboard() {
           <LoveTimerCard
             leftPhoto={shared.configured ? shared.snapshot?.photos.left ?? null : leftPhoto}
             rightPhoto={shared.configured ? shared.snapshot?.photos.right ?? null : rightPhoto}
-            uploading={uploading}
+            uploading={uploading || shared.readOnly}
             timeStats={timeStats}
             onPhotoUpload={handlePhotoUpload}
           />

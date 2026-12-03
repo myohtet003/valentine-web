@@ -42,6 +42,9 @@ interface CoupleContextValue {
   loading: boolean;
   error: string;
   syncStatus: string;
+  readOnly: boolean;
+  lastSyncedAt: string | null;
+  cacheWarning: string;
   snapshot: CoupleSnapshot | null;
   retry: () => void;
   signOut: () => Promise<void>;

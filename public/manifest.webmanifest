@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "Our Little World",
+  "short_name": "Our World",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFF0F3",
+  "theme_color": "#FFF0F3",
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

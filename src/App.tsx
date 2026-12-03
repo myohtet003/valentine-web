@@ -7,10 +7,12 @@ import Memory from "./pages/Memory";
 import LoveScore from "./pages/LoveScore";
 import BirthdayMemories from "./pages/BirthdayMemories";
 import { CoupleProvider } from "./components/couple/CoupleProvider";
+import { OfflineAppStatus } from "./components/couple/OfflineAppStatus";
 
 function App() {
   return (
     <CoupleProvider>
+      <OfflineAppStatus />
       <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>
