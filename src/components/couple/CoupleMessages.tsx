@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Heart, LoaderCircle, Send } from "lucide-react";
 import { partnerName, useCouple } from "../../lib/couple/context";
 import { CoupleMessageCard } from "./CoupleMessageCard";
 import { draftKey } from "../../lib/couple/offline";
+import { PartnerActivityStatus } from "./PartnerActivityStatus";
 
 export function CoupleMessages() {
   const shared = useCouple();
@@ -62,6 +63,7 @@ export function CoupleMessages() {
     <section className="rounded-[26px] border border-white bg-white/75 p-4 shadow-xl shadow-pink-100/60" aria-labelledby="couple-messages-title">
       <p className="flex items-center gap-2 text-[9px] font-semibold uppercase tracking-[3px] text-[#AE6B7F]"><Heart size={13} /> Little notes, just for us</p>
       <h2 id="couple-messages-title" className="mt-2 font-serif text-2xl text-[#80465D]">Leave a little love.</h2>
+      <PartnerActivityStatus />
       <p lang="my" className="mt-1 text-xs leading-6 text-[#A07182]">ပြောချင်တာလေးတွေ ဒီမှာ ရေးထားပေးနော်။</p>
       {!connected ? <p role="status" className="mt-5 rounded-2xl bg-[#FFF0F3] p-4 text-sm leading-7 text-[#986975]">Your shared notes aren’t connected yet. Once your couple space is connected, you can send notes to each other here.</p> : <>
         {(shared.hasOlderMessages || shared.viewingHistory || shared.messagesLoading) && <div className="mt-2 flex items-center justify-between text-[#986975]">

@@ -19,6 +19,8 @@ export interface CoupleMessage {
   created_at: string;
   edited_at?: string | null;
   deleted_at?: string | null;
+  delivered_at?: string | null;
+  read_at?: string | null;
 }
 
 export interface LoveEvent {
@@ -45,12 +47,15 @@ interface CoupleContextValue {
   readOnly: boolean;
   lastSyncedAt: string | null;
   cacheWarning: string;
+  partnerActivity: PartnerActivity | null;
+  activityStatus: "checking" | "available" | "unavailable";
   snapshot: CoupleSnapshot | null;
   retry: () => void;
   signOut: () => Promise<void>;
   sendMessage: (id: string, body: string) => Promise<void>;
   editMessage: (id: string, body: string, editedAt: string | null) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
+  markMessageSeen: (message: CoupleMessage) => Promise<void>;
   loadOlderMessages: () => void;
   showLatestMessages: () => void;
   viewingHistory: boolean;
@@ -60,6 +65,13 @@ interface CoupleContextValue {
   resetScore: () => Promise<void>;
   savePhoto: (side: "left" | "right", image: string) => Promise<void>;
   saveStory: (date: string, title: string) => Promise<void>;
+}
+
+export interface PartnerActivity {
+  online: boolean;
+  last_active_at: string | null;
+  server_now: string;
+  fetchedAt: number;
 }
 
 export const CoupleContext = createContext<CoupleContextValue | null>(null);

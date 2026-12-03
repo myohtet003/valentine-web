@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, LoaderCircle, Pencil, Trash2, X } from "lucide-react";
+import { Check, CheckCheck, LoaderCircle, Pencil, Trash2, X } from "lucide-react";
 import { useCouple } from "../../lib/couple/context";
 import type { CoupleMessage } from "../../lib/couple/context";
+import { useSeenReceipt } from "../../lib/couple/useSeenReceipt";
 
 export function CoupleMessageCard({ message, own, name }: { message: CoupleMessage; own: boolean; name: string }) {
   const shared = useCouple();
@@ -14,6 +15,8 @@ export function CoupleMessageCard({ message, own, name }: { message: CoupleMessa
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const busyRef = useRef(false);
+  const elementRef = useRef<HTMLElement>(null);
+  useSeenReceipt(elementRef, message, own);
 
   const beginEdit = () => {
     setDraft(message.body);
@@ -55,7 +58,7 @@ export function CoupleMessageCard({ message, own, name }: { message: CoupleMessa
   };
 
   return (
-    <article className={`max-w-[95%] rounded-2xl px-3 py-2 ${own ? "ml-auto rounded-br-sm bg-[#F5DDE5]" : "rounded-bl-sm border border-pink-100 bg-white"}`}>
+    <article ref={elementRef} className={`max-w-[95%] rounded-2xl px-3 py-2 ${own ? "ml-auto rounded-br-sm bg-[#F5DDE5]" : "rounded-bl-sm border border-pink-100 bg-white"}`}>
       <p className="mb-1 text-[10px] font-semibold text-[#A35E76]">{name}</p>
       {message.deleted_at ? <p className="text-xs italic leading-6 text-[#986975]">This note was deleted.</p> : editing ? <form onSubmit={save}>
         <label htmlFor={`edit-${message.id}`} className="sr-only">Edit your note</label>
@@ -67,7 +70,11 @@ export function CoupleMessageCard({ message, own, name }: { message: CoupleMessa
         </div>
       </form> : <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#80465D]">{message.body}</p>}
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[9px] text-[#A07182]">
-        <span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>{message.edited_at && !message.deleted_at && <span> · Edited</span>}</span>
+        <span><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>{message.edited_at && !message.deleted_at && <span> · Edited</span>}
+          {own && !message.deleted_at && <span className={`mt-0.5 flex items-center gap-1 ${message.read_at ? "text-[#A63E69]" : "text-[#A07182]"}`} title={message.read_at ? `Seen ${new Date(message.read_at).toLocaleString()}` : message.delivered_at ? `Received on your partner’s device ${new Date(message.delivered_at).toLocaleString()}` : "Saved to your shared space; not yet received on your partner’s device"}>
+            {message.read_at || message.delivered_at ? <CheckCheck size={12} /> : <Check size={12} />}{message.read_at ? "Seen" : message.delivered_at ? "Delivered" : "Sent"}
+          </span>}
+        </span>
         {own && !message.deleted_at && !editing && !confirmDelete && <div className="flex">
           <button type="button" aria-label="Edit note" title="Edit note" disabled={busy || shared.readOnly} onClick={beginEdit} className="flex h-8 w-8 items-center justify-center rounded-full text-[#95556E] hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><Pencil size={13} /></button>
           <button type="button" aria-label="Delete note" title="Delete note" disabled={busy || shared.readOnly} onClick={() => { setConfirmDelete(true); setError(""); setStatus(""); }} className="flex h-8 w-8 items-center justify-center rounded-full text-[#95556E] hover:bg-white/50 focus-visible:outline-2 focus-visible:outline-[#AE506D]"><Trash2 size={13} /></button>

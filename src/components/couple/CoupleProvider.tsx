@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/couple/client";
 import { CoupleContext } from "../../lib/couple/context";
-import type { CoupleSnapshot } from "../../lib/couple/context";
+import type { CoupleMessage, CoupleSnapshot } from "../../lib/couple/context";
 import { authStorageKey, clearOfflineSnapshot, loadOfflineSnapshot, readStoredUser, saveOfflineSnapshot } from "../../lib/couple/offline";
 import { withConnectionDeadline } from "../../lib/couple/connection";
 import { AccessUnavailableError, fetchCoupleSnapshot } from "../../lib/couple/sync";
+import { acknowledgeMessages, mergeMessageSnapshot } from "../../lib/couple/receipts";
+import { useActivity } from "../../lib/couple/useActivity";
 
 export function CoupleProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => supabase ? readStoredUser() : null);
@@ -24,6 +26,7 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
   const refreshRef = useRef<() => Promise<void>>(async () => {});
   const identityRef = useRef(user);
   const signedOutRef = useRef(false);
+  const { partnerActivity, activityStatus } = useActivity(user?.id, snapshot?.couple.id, !readOnly && !!snapshot);
 
   useEffect(() => {
     const client = supabase;
@@ -126,22 +129,29 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
         receivedLiveData = true;
         const savedAt = new Date().toISOString();
         setHasOlderMessages(result.hasOlderMessages);
-        setSnapshot(result.snapshot);
+        setSnapshot((previous) => previous?.couple.id === result.snapshot.couple.id ? { ...result.snapshot, messages: mergeMessageSnapshot(result.snapshot.messages, previous.messages) } : result.snapshot);
         setLastSyncedAt(savedAt);
         setReadOnly(false);
         setSyncStatus(channelSubscribed ? "Live" : "Connected");
         setError("");
-        if (!messageCursor) {
-          void saveOfflineSnapshot(user.id, { snapshot: result.snapshot, savedAt }).then(() => {
-            if (active) setCacheWarning("");
-          }).catch(() => {
-            if (active) setCacheWarning("This browser couldn’t save an offline copy. Keep a connection when reopening.");
-          });
-        }
+        void acknowledgeMessages(client, result.snapshot.couple.id, user.id, result.snapshot.messages, false).catch(() => {});
         if (!channel) {
           channel = client.channel("couple-" + result.snapshot.couple.id);
           for (const table of ["couples", "couple_photos", "couple_messages", "love_events"]) {
-            channel.on("postgres_changes", { event: "*", schema: "public", table, filter: (table === "couples" ? "id" : "couple_id") + "=eq." + result.snapshot.couple.id }, () => { void refresh(); });
+            channel.on("postgres_changes", { event: "*", schema: "public", table, filter: (table === "couples" ? "id" : "couple_id") + "=eq." + result.snapshot.couple.id }, (payload) => {
+              if (!active || signedOutRef.current) return;
+              if (table === "couple_messages" && payload.eventType === "UPDATE") {
+                const message = payload.new as CoupleMessage & { couple_id: string };
+                if (message.couple_id !== result.snapshot.couple.id) return;
+                setSnapshot((previous) => {
+                  if (!previous || previous.couple.id !== message.couple_id || !previous.messages.some((entry) => entry.id === message.id)) return previous;
+                  return { ...previous, messages: previous.messages.map((entry) => entry.id === message.id ? mergeMessageSnapshot([message], [entry])[0] : entry) };
+                });
+                setLastSyncedAt(new Date().toISOString());
+                return;
+              }
+              void refresh();
+            });
           }
           channel.subscribe((status) => {
             if (!active) return;
@@ -186,6 +196,17 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     };
   }, [user, retryCount, messageCursor]);
 
+  useEffect(() => {
+    if (!user || !snapshot || readOnly || messageCursor || signedOutRef.current) return;
+    let active = true;
+    void saveOfflineSnapshot(user.id, { snapshot, savedAt: lastSyncedAt ?? new Date().toISOString() }).then(() => {
+      if (active) setCacheWarning("");
+    }).catch(() => {
+      if (active) setCacheWarning("This browser couldn’t save an offline copy. Keep a connection when reopening.");
+    });
+    return () => { active = false; };
+  }, [user, snapshot, readOnly, messageCursor, lastSyncedAt]);
+
   const requireSpace = () => {
     if (!supabase || !user || !snapshot) throw new Error("Please sign in to your couple space.");
     if (readOnly || !navigator.onLine) throw new Error("You’re viewing a saved copy. Reconnect or enable your VPN, then retry sync before making changes.");
@@ -216,6 +237,11 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     if (!oldest || !hasOlderMessages || messagesLoading || readOnly) return;
     setMessagesLoading(true);
     setMessageCursor({ created_at: oldest.created_at, id: oldest.id });
+  };
+  const markMessageSeen = async (message: CoupleMessage) => {
+    const { client, coupleId, userId } = requireSpace();
+    await acknowledgeMessages(client, coupleId, userId, [message], true);
+    await refreshRef.current();
   };
   const showLatestMessages = () => {
     if (!messageCursor || messagesLoading || readOnly) return;
@@ -266,5 +292,5 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  return <CoupleContext.Provider value={{ configured: !!supabase, user, loading, error, syncStatus, readOnly, lastSyncedAt, cacheWarning, snapshot, retry: () => setRetryCount((value) => value + 1), signOut, sendMessage, editMessage, deleteMessage, loadOlderMessages, showLatestMessages, viewingHistory: !!messageCursor, messagesLoading, hasOlderMessages, addScore, resetScore, savePhoto, saveStory }}>{children}</CoupleContext.Provider>;
+  return <CoupleContext.Provider value={{ configured: !!supabase, user, loading, error, syncStatus, readOnly, lastSyncedAt, cacheWarning, partnerActivity, activityStatus, snapshot, retry: () => setRetryCount((value) => value + 1), signOut, sendMessage, editMessage, deleteMessage, markMessageSeen, loadOlderMessages, showLatestMessages, viewingHistory: !!messageCursor, messagesLoading, hasOlderMessages, addScore, resetScore, savePhoto, saveStory }}>{children}</CoupleContext.Provider>;
 }
